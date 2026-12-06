@@ -6,7 +6,7 @@
 |---|---|---|
 | Extension source code | `theme-toggle/`, `play-break-buddy/` | The projects themselves |
 | Demo video and screenshots | `media/` | For your portfolio, assignment submission or YouTube |
-| Automated tests | `tests/` | Show the code works, and catch breakage when you change it |
+| Automated tests and test cases | `tests/`, `docs/test-cases.md` | Show the code works, and catch breakage when you change it |
 | Demo-video build scripts | `tools/demo-video/` | Regenerate the video after changing the UI |
 | Brainstorm and scope | `docs/brainstorm-play-break-buddy.md` | Shows your design thinking, not just code |
 | Prompts | `docs/prompts.md` | Reuse what worked on the next assignment |

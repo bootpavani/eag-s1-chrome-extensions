@@ -43,7 +43,7 @@ More details: [play-break-buddy/README.md](play-break-buddy/README.md)
 
 ## Run the tests
 
-The tests load the real extensions in Chromium using [Playwright](https://playwright.dev).
+There are 35 automated tests: 12 for Theme Toggle and 23 for Play Break Buddy. They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
 
 ```bash
 npm install
@@ -56,10 +56,11 @@ npm test
 ```
 ├── theme-toggle/          Extension 1
 ├── play-break-buddy/      Extension 2
-├── tests/                 End-to-end tests for both extensions
+├── tests/                 35 automated tests (Playwright)
 ├── media/                 Demo video, thumbnail and screenshots
 ├── tools/demo-video/      Scripts that rebuild the demo video
 └── docs/
+    ├── test-cases.md                    All test cases (automated and manual)
     ├── brainstorm-play-break-buddy.md   Ideas and scope for project 2
     ├── prompts.md                       Prompts used to build everything
     ├── learnings.md                     What I learned about MV3 extensions
