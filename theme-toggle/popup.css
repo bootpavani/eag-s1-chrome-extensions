@@ -1,0 +1,27 @@
+:root {
+  --bg: #ffffff; --fg: #1c1c1e; --muted: #6b6b70;
+  --seg: #f0f0f3; --active: #4f46e5; --active-fg: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1c1e; --fg: #f2f2f7; --muted: #9a9aa0; --seg: #2c2c2e; }
+}
+body {
+  width: 300px; margin: 0; padding: 14px 16px;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg); color: var(--fg);
+}
+h1 { font-size: 15px; margin: 0 0 12px; }
+section { margin-bottom: 14px; }
+.label { font-weight: 600; margin-bottom: 6px; }
+#host { font-weight: 400; color: var(--muted); }
+.seg { display: flex; background: var(--seg); border-radius: 8px; padding: 3px; gap: 3px; }
+.seg button {
+  flex: 1; border: 0; background: transparent; color: var(--fg);
+  padding: 6px 4px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px;
+}
+.seg button:hover { background: rgba(127,127,127,.15); }
+.seg button.active { background: var(--active); color: var(--active-fg); }
+.seg.disabled { opacity: .4; pointer-events: none; }
+#unsupported { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+footer { color: var(--muted); font-size: 11px; }
+kbd { background: var(--seg); border-radius: 4px; padding: 1px 4px; font-family: inherit; }

@@ -1,0 +1,25 @@
+/* Invert the whole page, then flip media back so photos/videos look normal. */
+html.tt-invert {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+html.tt-invert.tt-nobg {
+  background-color: #fff !important;
+}
+html.tt-invert img,
+html.tt-invert video,
+html.tt-invert canvas,
+html.tt-invert iframe,
+html.tt-invert embed,
+html.tt-invert object,
+html.tt-invert svg image,
+html.tt-invert [style*="background-image"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+/* Avoid double-flipping nested media */
+html.tt-invert picture img,
+html.tt-invert [style*="background-image"] img {
+  filter: none !important;
+}
+html.tt-invert {
+  transition: filter 0.15s ease;
+}

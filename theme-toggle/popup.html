@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Theme Toggle</h1>
+
+  <section>
+    <div class="label">This site <span id="host"></span></div>
+    <div class="seg" id="site">
+      <button data-mode="dark">🌙 Dark</button>
+      <button data-mode="light">☀️ Light</button>
+      <button data-mode="off">⏻ Off</button>
+      <button data-mode="default">Default</button>
+    </div>
+    <p id="unsupported" hidden>Chrome doesn't allow extensions on this page.</p>
+  </section>
+
+  <section>
+    <div class="label">Default for all sites</div>
+    <div class="seg" id="global">
+      <button data-mode="dark">🌙 Dark</button>
+      <button data-mode="light">☀️ Light</button>
+      <button data-mode="off">⏻ Off</button>
+    </div>
+  </section>
+
+  <footer>Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd></footer>
+  <script src="popup.js"></script>
+</body>
+</html>
