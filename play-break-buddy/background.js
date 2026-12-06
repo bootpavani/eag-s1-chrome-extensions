@@ -1,0 +1,123 @@
+importScripts("defaults.js");
+
+function setup() {
+  chrome.alarms.create("tick", { periodInMinutes: 1 });
+}
+chrome.runtime.onInstalled.addListener(setup);
+chrome.runtime.onStartup.addListener(setup);
+
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === "tick") tick();
+  if (a.name === "breakEnd") finishBreak();
+});
+
+const saveState = (state) => chrome.storage.local.set({ state });
+
+function newDay(state) {
+  const day = pbbDay();
+  if (state.today !== day) {
+    state.today = day;
+    state.todayBreaks = [];
+    state.usedSec = 0;
+  }
+}
+
+// Runs every minute: counts screen time while the child is actively using Chrome.
+async function tick() {
+  const { settings, state } = await pbbGet();
+  newDay(state);
+
+  if (state.breakUntil && Date.now() >= state.breakUntil) return finishBreak();
+  if (state.breakUntil || state.needsCheckin) return saveState(state);
+
+  const idle = await chrome.idle.queryState(120);
+  const win = await chrome.windows.getLastFocused().catch(() => null);
+  // Count it if they're using Chrome, OR if a tab is playing sound (e.g. watching YouTube
+  // without touching the mouse, which Chrome would otherwise treat as "idle").
+  const audible = await chrome.tabs.query({ audible: true }).catch(() => []);
+  const using = idle === "active" && win && win.focused;
+  if (using || audible.length > 0) state.usedSec += 60;
+
+  const p = settings.profiles[settings.profile];
+  if (state.usedSec >= p.limit * 60) startBreak(state, settings);
+  return saveState(state);
+}
+
+function startBreak(state, settings) {
+  const p = settings.profiles[settings.profile];
+  state.breakUntil = Date.now() + p.brk * 60000;
+  state.usedSec = 0;
+  state.needsCheckin = false;
+  chrome.alarms.create("breakEnd", { when: state.breakUntil });
+  chrome.notifications.create("pbb-break", {
+    type: "basic",
+    iconUrl: "icons/icon128.png",
+    title: "Play Break Buddy",
+    message: settings.profile === "little"
+      ? "Play time! Go play with your friends! 🎉"
+      : `Time for a ${p.brk}-minute play break. Go find your friends! 👟`,
+    priority: 2
+  });
+}
+
+async function finishBreak() {
+  const { state } = await pbbGet();
+  if (!state.breakUntil) return;
+  state.breakUntil = 0;
+  state.needsCheckin = true;
+  await saveState(state);
+  chrome.notifications.create("pbb-back", {
+    type: "basic",
+    iconUrl: "icons/icon128.png",
+    title: "Welcome back! ⭐",
+    message: "Tell Buddy what you played to earn your star.",
+    priority: 1
+  });
+}
+
+async function checkin(activity, friend) {
+  const { state } = await pbbGet();
+  if (!state.needsCheckin) return { earned: 0 };
+  newDay(state);
+  const earned = friend ? 2 : 1;
+  state.stars += earned;
+  state.needsCheckin = false;
+  state.todayBreaks.push({ t: Date.now(), activity, friend: !!friend });
+
+  const today = pbbDay();
+  if (state.lastPlayDay !== today) {
+    state.streak = pbbStreak(state) + 1;
+    state.lastPlayDay = today;
+  }
+  await saveState(state);
+  return { earned, stars: state.stars };
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  (async () => {
+    const { settings, state } = await pbbGet();
+    switch (msg.type) {
+      case "startBreak":
+        newDay(state);
+        startBreak(state, settings);
+        await saveState(state);
+        return reply({ ok: true });
+      case "breakDone":
+        await finishBreak();
+        return reply({ ok: true });
+      case "checkin":
+        return reply(await checkin(msg.activity, msg.friend));
+      case "parentEndBreak":
+        if (msg.pin !== settings.pin) return reply({ ok: false });
+        state.breakUntil = 0;
+        state.needsCheckin = false;
+        state.usedSec = 0;
+        chrome.alarms.clear("breakEnd");
+        await saveState(state);
+        return reply({ ok: true });
+      default:
+        reply({ ok: false });
+    }
+  })();
+  return true; // keep the channel open for the async reply
+});

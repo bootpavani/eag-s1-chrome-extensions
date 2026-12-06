@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="buddy">🦊</div>
+    <div>
+      <h1>Play Break Buddy</h1>
+      <div class="mode" id="mode"></div>
+    </div>
+  </header>
+
+  <section class="status" id="status"></section>
+
+  <section class="checkin" id="checkin" hidden>
+    <div class="label">Welcome back! What did you play?</div>
+    <div class="acts" id="acts"></div>
+    <label class="friendrow"><input type="checkbox" id="friend"> 🧑‍🤝‍🧑 With a friend (2× stars)</label>
+  </section>
+
+  <section class="stats">
+    <div><b id="stars">0</b><span>⭐ stars</span></div>
+    <div><b id="streak">0</b><span>🔥 day streak</span></div>
+    <div><b id="breaks">0</b><span>🎈 breaks today</span></div>
+  </section>
+
+  <button class="primary" id="playNow">Take a play break now 👟</button>
+
+  <details id="grown">
+    <summary>Grown-ups</summary>
+    <div id="lock">
+      <div class="row"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button id="unlock">Unlock</button></div>
+      <div class="hint">The PIN starts as 1234. Please change it.</div>
+      <div class="err" id="pinErr"></div>
+    </div>
+    <form id="settings" hidden>
+      <label>Who's using this computer?
+        <select id="profile">
+          <option value="big">Big kid (about 12)</option>
+          <option value="little">Little kid (about 5)</option>
+        </select>
+      </label>
+      <fieldset>
+        <legend>Big kid</legend>
+        <label>Screen time <input type="number" id="bigLimit" min="1" max="240"> min</label>
+        <label>Play break <input type="number" id="bigBrk" min="1" max="120"> min</label>
+      </fieldset>
+      <fieldset>
+        <legend>Little kid</legend>
+        <label>Screen time <input type="number" id="littleLimit" min="1" max="240"> min</label>
+        <label>Play break <input type="number" id="littleBrk" min="1" max="120"> min</label>
+      </fieldset>
+      <label>New PIN <input type="password" id="newPin" inputmode="numeric" placeholder="leave blank to keep"></label>
+      <div class="row">
+        <button type="submit" class="save">Save</button>
+        <button type="button" id="reset" class="ghost">Reset stars</button>
+      </div>
+      <div class="ok" id="saved"></div>
+    </form>
+  </details>
+
+  <script src="defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
