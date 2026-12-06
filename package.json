@@ -1,0 +1,15 @@
+{
+  "name": "eag-s1-chrome-extensions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Practice Chrome extensions (Manifest V3): Theme Toggle and Play Break Buddy",
+  "scripts": {
+    "test": "node tests/theme-toggle.test.js && node tests/play-break-buddy.test.js",
+    "test:theme": "node tests/theme-toggle.test.js",
+    "test:buddy": "node tests/play-break-buddy.test.js",
+    "demo-video": "bash tools/demo-video/render.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+*.zip
+.DS_Store
+Thumbs.db
+
+# demo-video build output (the finished video lives in media/)
+tools/demo-video/cap/
+tools/demo-video/frames/
+tools/demo-video/seg/
+tools/demo-video/list.txt
+tools/demo-video/plan.txt
