@@ -40,6 +40,39 @@ const VIDEO = fs.readFileSync(path.resolve(__dirname, "../media/play-break-buddy
   const openSite = async () => { await page.goto("https://site.example/"); await sleep(300); };
   const openPopup = async () => { await popup.goto(`chrome-extension://${id}/popup.html`); await sleep(300); };
 
+
+  // ---- AI play ideas: a fake Claude inside the extension's service worker ----
+  const GOOD_IDEA = { title: "Sock Ball Toss", emoji: "🧦", setting: "indoor", players: 3, minutes: 10, equipment: ["rolled socks"],
+    steps: ["Make a target with a bucket.", "Take turns tossing from the line."], safety_tip: "Clear the floor of toys first." };
+  const mockClaude = (replies, status) => sw.evaluate(([replies, status]) => {
+    self.__calls = [];
+    self.fetch = async (url, init) => {
+      self.__calls.push(JSON.parse(init.body));
+      if (status) return { ok: false, status, text: async () => '{"error":{"message":"bad key"}}' };
+      const reply = replies[Math.min(self.__calls.length - 1, replies.length - 1)];
+      const enc = new TextEncoder();
+      const parts = [`data: ${JSON.stringify({ type: "message_start", message: { usage: { input_tokens: 50 } } })}\n\n`];
+      for (let k = 0; k < reply.length; k += 10) parts.push(`data: ${JSON.stringify({ type: "content_block_delta", delta: { type: "text_delta", text: reply.slice(k, k + 10) } })}\n\n`);
+      parts.push(`data: ${JSON.stringify({ type: "message_delta", usage: { output_tokens: 40 } })}\n\n`);
+      let i = 0;
+      return { ok: true, status: 200, body: { getReader: () => ({ read: async () => {
+        if (i >= parts.length) return { done: true };
+        await new Promise((r) => setTimeout(r, 30));
+        return { done: false, value: enc.encode(parts[i++]) };
+      } }) } };
+    };
+  }, [replies, status]);
+  const calls = () => sw.evaluate(() => self.__calls);
+  const enableAI = () => patchSettings({ ai: { enabled: true, key: "sk-test", model: "claude-haiku-5-5", setting: "indoor", friends: 2, equipment: "socks, a bucket" } });
+  // Opens a port like the break screen does and collects every message until a result or error.
+  const askAI = (breakUntil) => popup.evaluate((bu) => new Promise((resolve) => {
+    const msgs = [];
+    const port = chrome.runtime.connect({ name: "ai-idea" });
+    port.onMessage.addListener((m) => { msgs.push(m); if (m.type === "result" || m.type === "error") { port.disconnect(); resolve(msgs); } });
+    port.postMessage({ type: "start", breakUntil: bu });
+    setTimeout(() => resolve(msgs.concat([{ type: "timeout" }])), 8000);
+  }), breakUntil);
+
   const suite = createSuite("Play Break Buddy");
   suite.beforeEach(async () => {
     await sw.evaluate(async () => { await chrome.alarms.clear("breakEnd"); await chrome.storage.local.clear(); });
@@ -248,6 +281,115 @@ const VIDEO = fs.readFileSync(path.resolve(__dirname, "../media/play-break-buddy
     await patchSettings({ profile: "little" });
     await openPopup();
     assert.match(await popup.textContent("#status"), /15 min until play time/);
+  });
+
+
+  // --- AI play ideas ---
+  suite.test("PBB-34 AI idea streams in pieces, then arrives as a checked idea", async () => {
+    await enableAI();
+    await mockClaude([JSON.stringify(GOOD_IDEA)]);
+    const msgs = await askAI(Date.now() + 1e6);
+    const texts = msgs.filter((m) => m.type === "text");
+    assert.ok(texts.length > 5, "text arrives in many small updates");
+    assert.ok(texts[0].full.length < texts[texts.length - 1].full.length, "the text keeps growing");
+    const last = msgs[msgs.length - 1];
+    assert.strictEqual(last.type, "result");
+    assert.strictEqual(last.idea.title, "Sock Ball Toss");
+    assert.strictEqual(last.retried, false);
+  });
+
+  suite.test("PBB-35 an invalid AI reply is retried once with the error message, then accepted", async () => {
+    await enableAI();
+    await mockClaude([JSON.stringify({ ...GOOD_IDEA, setting: "garage" }), JSON.stringify(GOOD_IDEA)]);
+    const msgs = await askAI(Date.now() + 1e6);
+    assert.ok(msgs.some((m) => m.type === "retry" && m.errors.some((e) => /setting/.test(e))));
+    assert.strictEqual(msgs[msgs.length - 1].type, "result");
+    assert.strictEqual(msgs[msgs.length - 1].retried, true);
+    const c = await calls();
+    assert.strictEqual(c.length, 2);
+    assert.match(c[1].messages[2].content, /\$\.setting: must be one of/);
+  });
+
+  suite.test("PBB-36 an idea longer than the break is rejected and retried", async () => {
+    await enableAI(); // big kid break = 15 min
+    await mockClaude([JSON.stringify({ ...GOOD_IDEA, minutes: 40 }), JSON.stringify(GOOD_IDEA)]);
+    const msgs = await askAI(Date.now() + 1e6);
+    assert.ok(msgs.some((m) => m.type === "retry" && m.errors.some((e) => /at most 15 for this break/.test(e))));
+    assert.strictEqual(msgs[msgs.length - 1].idea.minutes, 10);
+  });
+
+  suite.test("PBB-37 if the retry is invalid too, the child gets an error (so the built-in idea is shown)", async () => {
+    await enableAI();
+    await mockClaude(["not json at all"]);
+    const msgs = await askAI(Date.now() + 1e6);
+    assert.strictEqual(msgs[msgs.length - 1].type, "error");
+    assert.strictEqual((await calls()).length, 2, "exactly one retry");
+  });
+
+  suite.test("PBB-38 several tabs share one API call per break", async () => {
+    await enableAI();
+    await mockClaude([JSON.stringify(GOOD_IDEA)]);
+    const bu = Date.now() + 2e6;
+    const [a, b] = await Promise.all([askAI(bu), askAI(bu)]);
+    assert.strictEqual(a[a.length - 1].type, "result");
+    assert.strictEqual(b[b.length - 1].type, "result");
+    assert.strictEqual((await calls()).length, 1);
+  });
+
+  suite.test("PBB-39 with AI turned off, no request is made", async () => {
+    await mockClaude([JSON.stringify(GOOD_IDEA)]);
+    const msgs = await askAI(Date.now() + 3e6);
+    assert.strictEqual(msgs[0].type, "error");
+    assert.strictEqual((await calls()).length, 0);
+  });
+
+  suite.test("PBB-40 a wrong API key gives a readable error and no retry", async () => {
+    await enableAI();
+    await mockClaude([""], 401);
+    const msgs = await askAI(Date.now() + 4e6);
+    assert.match(msgs[msgs.length - 1].message, /401: bad key/);
+    assert.strictEqual((await calls()).length, 1);
+  });
+
+  suite.test("PBB-41 the AI request uses the child's settings (profile, place, friends, break length)", async () => {
+    await enableAI();
+    await patchSettings({ profile: "little" });
+    await mockClaude([JSON.stringify({ ...GOOD_IDEA, minutes: 8 })]);
+    await askAI(Date.now() + 5e6);
+    const c = (await calls())[0];
+    assert.match(c.messages[0].content, /5-year-old/);
+    assert.match(c.messages[0].content, /indoor only/);
+    assert.match(c.messages[0].content, /break is 10 minutes long/);
+    assert.match(c.messages[0].content, /socks, a bucket/);
+    assert.strictEqual(c.stream, true);
+  });
+
+  suite.test("PBB-42 the break screen still appears when the AI is on and fails", async () => {
+    await enableAI();
+    await mockClaude([""], 500);
+    await send({ type: "startBreak" });
+    await page.bringToFront();
+    await sleep(900);
+    assert.ok(await overlayShown());
+  });
+
+  suite.test("PBB-43 AI settings (key, model, place) can be saved from the popup", async () => {
+    await popup.evaluate(() => { document.getElementById("grown").open = true; });
+    await popup.fill("#pin", "1234");
+    await popup.click("#unlock");
+    await popup.check("#aiOn");
+    await popup.fill("#aiKey", "sk-ant-test");
+    await popup.selectOption("#aiModel", "claude-sonnet-5-5");
+    await popup.selectOption("#aiSetting", "outdoor");
+    await popup.fill("#aiFriends", "3");
+    await popup.click(".save");
+    await sleep(300);
+    const ai = (await getSettings()).ai;
+    assert.deepStrictEqual([ai.enabled, ai.key, ai.model, ai.setting, ai.friends], [true, "sk-ant-test", "claude-sonnet-5-5", "outdoor", 3]);
+    // saving again with the key box empty keeps the saved key
+    await popup.click(".save");
+    await sleep(300);
+    assert.strictEqual((await getSettings()).ai.key, "sk-ant-test");
   });
 
   const failed = await suite.run();

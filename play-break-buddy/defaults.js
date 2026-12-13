@@ -3,6 +3,7 @@ const PBB_DEFAULTS = {
   settings: {
     profile: "big", // "big" = 12-year-old, "little" = 5-year-old
     pin: "1234",
+    ai: { enabled: false, key: "", model: "claude-haiku-5-5", setting: "any", friends: 2, equipment: "a ball, a skipping rope, chalk" },
     profiles: {
       big: { limit: 30, brk: 15 },    // minutes of screen time, then minutes of play
       little: { limit: 15, brk: 10 }
@@ -61,6 +62,7 @@ async function pbbGet() {
     settings: {
       ...PBB_DEFAULTS.settings,
       ...s,
+      ai: { ...PBB_DEFAULTS.settings.ai, ...(s.ai || {}) },
       profiles: {
         big: { ...PBB_DEFAULTS.settings.profiles.big, ...(s.profiles || {}).big },
         little: { ...PBB_DEFAULTS.settings.profiles.little, ...(s.profiles || {}).little }

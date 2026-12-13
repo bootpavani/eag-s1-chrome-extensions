@@ -61,6 +61,13 @@ async function unlock() {
   $("bigBrk").value = settings.profiles.big.brk;
   $("littleLimit").value = settings.profiles.little.limit;
   $("littleBrk").value = settings.profiles.little.brk;
+  const ai = settings.ai;
+  $("aiOn").checked = ai.enabled;
+  $("aiModel").value = ai.model;
+  $("aiSetting").value = ai.setting;
+  $("aiFriends").value = ai.friends;
+  $("aiEquip").value = ai.equipment;
+  $("aiState").textContent = ai.key ? "A key is saved on this computer." : "No key saved yet.";
 }
 $("unlock").onclick = unlock;
 $("pin").onkeydown = (e) => { if (e.key === "Enter") unlock(); };
@@ -77,6 +84,14 @@ $("settings").onsubmit = async (e) => {
   const next = {
     profile: $("profile").value,
     pin: newPin || settings.pin,
+    ai: {
+      enabled: $("aiOn").checked,
+      key: $("aiKey").value.trim() || settings.ai.key,
+      model: $("aiModel").value,
+      setting: $("aiSetting").value,
+      friends: num("aiFriends", 2),
+      equipment: $("aiEquip").value.trim()
+    },
     profiles: {
       big: { limit: num("bigLimit", 30), brk: num("bigBrk", 15) },
       little: { limit: num("littleLimit", 15), brk: num("littleBrk", 10) }
@@ -84,6 +99,8 @@ $("settings").onsubmit = async (e) => {
   };
   await chrome.storage.local.set({ settings: next });
   $("newPin").value = "";
+  $("aiKey").value = "";
+  $("aiState").textContent = next.ai.key ? "A key is saved on this computer." : "No key saved yet.";
   $("saved").textContent = "Saved ✓";
   setTimeout(() => ($("saved").textContent = ""), 1500);
   render();

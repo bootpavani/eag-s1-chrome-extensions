@@ -53,6 +53,23 @@
         <label>Screen time <input type="number" id="littleLimit" min="1" max="240"> min</label>
         <label>Play break <input type="number" id="littleBrk" min="1" max="120"> min</label>
       </fieldset>
+      <fieldset id="aiBox">
+        <legend>🤖 AI play ideas (Claude)</legend>
+        <label class="wide"><span><input type="checkbox" id="aiOn"> Turn on</span></label>
+        <label class="stack">API key <input type="password" id="aiKey" placeholder="sk-ant-… (blank keeps the saved key)" autocomplete="off"></label>
+        <label class="stack">Model
+          <select id="aiModel">
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (fast, cheap)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+          </select>
+        </label>
+        <label class="stack">Where do they play?
+          <select id="aiSetting"><option value="any">Anywhere</option><option value="outdoor">Outdoors</option><option value="indoor">Indoors</option></select>
+        </label>
+        <label>Friends around <input type="number" id="aiFriends" min="1" max="9"></label>
+        <label class="stack">Things they have <input type="text" id="aiEquip" maxlength="80"></label>
+        <div class="hint" id="aiState"></div>
+      </fieldset>
       <label>New PIN <input type="password" id="newPin" inputmode="numeric" placeholder="leave blank to keep"></label>
       <div class="row">
         <button type="submit" class="save">Save</button>

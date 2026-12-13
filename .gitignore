@@ -9,3 +9,9 @@ tools/demo-video/frames/
 tools/demo-video/seg/
 tools/demo-video/list.txt
 tools/demo-video/plan.txt
+
+# secrets: never commit API keys
+.env
+.env.*
+!.env.example
+bench/results/*.mock.*

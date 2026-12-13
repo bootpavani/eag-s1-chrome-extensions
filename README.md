@@ -28,6 +28,7 @@ More details: [theme-toggle/README.md](theme-toggle/README.md)
 - After the break, kids check in with what they played and earn ⭐ stars, with **2⭐ for playing with a friend**, plus daily streaks
 - Little kid mode uses big pictures and short words, and reads the message aloud
 - Grown-ups set limits and can end a break early behind a PIN
+- **AI play ideas (Assignment 1):** Claude Haiku writes a fresh game for each break. It streams onto the screen, is checked against a JSON schema and retried once with the error if invalid. See [docs/ai-feature.md](docs/ai-feature.md)
 
 🎬 **Demo video:** [media/play-break-buddy-demo.mp4](media/play-break-buddy-demo.mp4) (58 seconds, 1080p)
 
@@ -43,7 +44,7 @@ More details: [play-break-buddy/README.md](play-break-buddy/README.md)
 
 ## Run the tests
 
-There are 35 automated tests: 12 for Theme Toggle and 23 for Play Break Buddy. They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
+There are 61 automated tests: 12 for Theme Toggle, 33 for Play Break Buddy and 16 for the AI module (these run offline with a fake Claude, no key needed). They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
 
 ```bash
 npm install
@@ -56,10 +57,13 @@ npm test
 ```
 ├── theme-toggle/          Extension 1
 ├── play-break-buddy/      Extension 2
-├── tests/                 35 automated tests (Playwright)
+├── tests/                 61 automated tests
+├── bench/                 AI benchmark: task set, runner, results
 ├── media/                 Demo video, thumbnail and screenshots
 ├── tools/demo-video/      Scripts that rebuild the demo video
 └── docs/
+    ├── ai-feature.md                    AI play ideas: design, schema, retry, how to run the benchmark
+    ├── video-script.md                  Script for the YouTube demo
     ├── test-cases.md                    All test cases (automated and manual)
     ├── brainstorm-play-break-buddy.md   Ideas and scope for project 2
     ├── prompts.md                       Prompts used to build everything

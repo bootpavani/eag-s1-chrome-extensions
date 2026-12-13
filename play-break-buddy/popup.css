@@ -57,3 +57,8 @@ legend { font-weight: 600; font-size: 12px; padding: 0 4px; }
 fieldset label { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
 fieldset input { width: 64px; }
 #newPin { width: 100%; margin-top: 4px; }
+
+fieldset label.stack { display: block; }
+fieldset label.stack input[type=password], fieldset label.stack input[type=text], fieldset label.stack select { width: 100%; margin-top: 3px; }
+fieldset label.wide { justify-content: flex-start; }
+#aiState { margin-top: 6px; }

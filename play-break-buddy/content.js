@@ -6,6 +6,7 @@
   let screenKey = "";   // which screen is showing, so we don't re-render every minute
   let holding = false;  // keep the reward screen up for a moment
   let onBreak = false;
+  let aiPort = null;
 
   // During a break, any video or audio that tries to start (space bar, YouTube autoplay) is paused again.
   document.addEventListener("play", (e) => { if (onBreak) try { e.target.pause(); } catch (_) {} }, true);
@@ -44,6 +45,16 @@
     .pinrow button { padding: 6px 12px; border: 0; border-radius: 8px; background: #374151; color: #fff; cursor: pointer; font: inherit; }
     .err { color: #dc2626; font-size: 12px; min-height: 16px; margin-top: 4px; }
     .reward { font-size: 72px; margin: 8px 0; }
+    .aihead { font-size: 14px; color: #15803d; margin-bottom: 6px; }
+    .stream { font: 12px/1.4 ui-monospace, Consolas, monospace; color: #4b5563; text-align: left; max-height: 84px;
+      overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+    .aititle { font-size: 22px; font-weight: 700; }
+    .aimeta { font-size: 14px; color: #4b5563; margin: 2px 0 8px; }
+    .aisteps { text-align: left; margin: 6px 0 6px 22px; padding: 0; font-size: 16px; }
+    .aisteps li { margin: 3px 0; }
+    .aitip { font-size: 13px; color: #92400e; background: #fef3c7; border-radius: 10px; padding: 6px 10px; margin-top: 6px; }
+    .little .aititle { font-size: 32px; }
+    .little .aisteps { font-size: 22px; }
     .little h1 { font-size: 42px; }
     .little .time { font-size: 84px; }
     .little .idea { font-size: 26px; }
@@ -60,6 +71,7 @@
 
   function unmount() {
     clearInterval(timer);
+    if (aiPort) { try { aiPort.disconnect(); } catch (_) {} aiPort = null; }
     if (host) host.remove();
     host = root = null;
     screenKey = "";
@@ -84,7 +96,7 @@
       <h1>${little ? "Play time! 🎉" : "Time for a play break!"}</h1>
       <p class="sub">${little ? "Go play with your friends!" : "Screens off. Go find your friends 👟"}</p>
       <div class="time" id="time">${fmt(state.breakUntil - Date.now())}</div>
-      <div class="idea">${idea}</div>
+      <div class="idea" id="idea">${idea}</div>
       <div class="parent">
         <button class="link" id="grown">Grown-up: end break early</button>
         <div class="pinrow" id="pinrow"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button id="ok">OK</button></div>
@@ -103,6 +115,7 @@
     });
     $("ok").onclick = tryPin;
     $("pin").onkeydown = (e) => { if (e.key === "Enter") tryPin(); };
+    startAI(settings, state, $("idea"), idea, little);
 
     clearInterval(timer);
     timer = setInterval(() => {
@@ -116,6 +129,40 @@
     if (fresh && little && document.visibilityState === "visible" && "speechSynthesis" in window) {
       try { speechSynthesis.speak(new SpeechSynthesisUtterance("Play time! Go play with your friends!")); } catch (_) {}
     }
+  }
+
+  // Ask the background worker for an AI play idea. The reply streams in as raw text, then the checked
+  // idea replaces it. Anything model-written is inserted with textContent, never as HTML.
+  function startAI(settings, state, box, fallback, little) {
+    if (aiPort) { try { aiPort.disconnect(); } catch (_) {} aiPort = null; }
+    if (!(settings.ai && settings.ai.enabled && settings.ai.key)) return;
+    box.innerHTML = "";
+    const head = document.createElement("div"); head.className = "aihead"; head.textContent = "🤖 Buddy is thinking up a new game…";
+    const stream = document.createElement("div"); stream.className = "stream";
+    box.append(head, stream);
+    const port = chrome.runtime.connect({ name: "ai-idea" });
+    aiPort = port;
+    port.onMessage.addListener((m) => {
+      if (m.type === "text") stream.textContent = m.full;
+      else if (m.type === "retry") head.textContent = "🤖 Checking the idea… trying once more";
+      else if (m.type === "result") renderIdea(box, m.idea, little);
+      else if (m.type === "error") box.textContent = fallback; // always fall back to the built-in idea
+    });
+    port.postMessage({ type: "start", breakUntil: state.breakUntil });
+  }
+
+  function renderIdea(box, idea, little) {
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    box.innerHTML = "";
+    box.append(el("div", "aititle", `${idea.emoji} ${idea.title}`));
+    if (!little) {
+      const eq = idea.equipment.length ? ` · needs: ${idea.equipment.join(", ")}` : " · no equipment";
+      box.append(el("div", "aimeta", `${idea.players} players · ${idea.minutes} min · ${idea.setting}${eq}`));
+    }
+    const ol = el("ol", "aisteps");
+    idea.steps.forEach((s) => ol.append(el("li", null, s)));
+    box.append(ol);
+    if (!little) box.append(el("div", "aitip", `⚠️ ${idea.safety_tip}`));
   }
 
   function showCheckin(settings) {

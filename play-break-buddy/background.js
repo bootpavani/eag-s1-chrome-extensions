@@ -1,4 +1,4 @@
-importScripts("defaults.js");
+importScripts("defaults.js", "llm.js");
 
 function setup() {
   chrome.alarms.create("tick", { periodInMinutes: 1 });
@@ -121,3 +121,57 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   })();
   return true; // keep the channel open for the async reply
 });
+
+// ---------------- AI play ideas ----------------
+// The content script never sees the API key: it opens a port, and this worker calls Claude and
+// streams the text back. One call per break, shared by every open tab.
+const aiJobs = new Map(); // breakUntil -> { text, result, error, ports:Set }
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "ai-idea") return;
+  port.onMessage.addListener((msg) => { if (msg.type === "start") startAiJob(port, msg.breakUntil); });
+});
+
+async function startAiJob(port, breakUntil) {
+  const send = (m) => { try { port.postMessage(m); } catch (_) {} };
+  let job = aiJobs.get(breakUntil);
+  if (job) { // another tab already started it: replay what we have, then follow along
+    if (job.text) send({ type: "text", full: job.text });
+    if (job.result) return send({ type: "result", idea: job.result.idea, retried: job.result.retried });
+    if (job.error) return send({ type: "error", message: job.error });
+    job.ports.add(port);
+    port.onDisconnect.addListener(() => job.ports.delete(port));
+    return;
+  }
+  // Register the job BEFORE any await, so a second tab asking at the same moment joins this one.
+  job = { text: "", result: null, error: null, ports: new Set([port]) };
+  aiJobs.set(breakUntil, job);
+  for (const k of aiJobs.keys()) if (k !== breakUntil) aiJobs.delete(k); // keep only the current break
+  port.onDisconnect.addListener(() => job.ports.delete(port));
+  const all = (m) => job.ports.forEach((p) => { try { p.postMessage(m); } catch (_) {} });
+
+  const { settings } = await pbbGet();
+  if (!settings.ai.enabled || !settings.ai.key) {
+    job.error = "AI ideas are off";
+    return all({ type: "error", message: job.error });
+  }
+
+  const p = settings.profiles[settings.profile];
+  const ai = settings.ai;
+  const ctx = { profile: settings.profile, setting: ai.setting, friends: ai.friends, breakMinutes: p.brk, equipment: ai.equipment };
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 30000);
+  try {
+    const r = await PBB_LLM.generateIdea({
+      key: ai.key, model: ai.model, ctx, signal: ac.signal,
+      extraCheck: (i) => (i.minutes > p.brk ? [`$.minutes: must be at most ${p.brk} for this break`] : []),
+      onText: (_piece, full, attempt) => { job.text = full; all({ type: "text", full, attempt }); },
+      onRetry: (errors) => all({ type: "retry", errors })
+    });
+    if (r.ok) { job.result = r; all({ type: "result", idea: r.idea, retried: r.retried }); }
+    else { job.error = "The AI idea didn't pass the checks"; all({ type: "error", message: job.error }); }
+  } catch (e) {
+    job.error = e.name === "AbortError" ? "The AI took too long" : e.message;
+    all({ type: "error", message: job.error });
+  } finally { clearTimeout(timer); }
+}
