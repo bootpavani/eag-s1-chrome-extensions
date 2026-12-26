@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Play Break Agentic Plugin",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "An agentic Chrome extension that checks your work context, picks a tailored break activity, and starts a real break timer.",
   "permissions": [
     "activeTab",

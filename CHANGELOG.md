@@ -35,6 +35,10 @@ Added
 
 ## Play Break Agent
 
+### [1.1.0] - 2026-12-26
+Added
+- No-AI mode: with no API key the popup calls the three functions directly (free, offline). It reads minutes, energy and "timer" from the sentence
+
 ### [1.0.1] - 2026-12-26
 Changed
 - Claude model is now Sonnet (`claude-sonnet-5-5`); a Gemini key (starts with AIza) is rejected with a clear message

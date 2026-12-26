@@ -5,7 +5,7 @@ Test cases for both extensions.
 - **Auto:** covered by the Playwright tests in `tests/`. Run `npm test`.
 - **Manual:** needs a real Chrome and a person, for example keyboard shortcuts, real YouTube, speech, notifications or restarting Chrome.
 
-**Last automated run:** 96 of 96 passed (12 Theme Toggle, 36 Play Break Buddy, 30 AI module, 18 Play Break Agent). A check with deliberately broken code confirmed the tests do catch bugs.
+**Last automated run:** 98 of 98 passed (12 Theme Toggle, 36 Play Break Buddy, 30 AI module, 20 Play Break Agent). A check with deliberately broken code confirmed the tests do catch bugs.
 
 ---
 
@@ -139,6 +139,7 @@ Test cases for both extensions.
 | PA-15 | Privacy | The API key is never in the logs | Auto |
 | PA-17 | Recommendations | Fit the duration and energy | Auto |
 | PA-18 | Real extension popup | Chain shown, real alarm and saved break | Auto |
+| PA-23, 24 | No key: functions called directly, no network; minutes and energy read from the sentence | Auto |
 | PA-19 | Real OpenAI key | Same flow as PA-01 | Manual |
 | PA-20 | Real Claude key | Same flow as PA-02 | Manual |
 | PA-21 | Timer rings | Chrome notification "Break over!" after the minutes pass | Manual |

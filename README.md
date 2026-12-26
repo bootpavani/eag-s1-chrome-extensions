@@ -47,7 +47,7 @@ More details: [play-break-buddy/README.md](play-break-buddy/README.md)
 
 ## Run the tests
 
-There are 96 automated tests: 12 for Theme Toggle, 36 for Play Break Buddy, 30 for the AI module and 18 for Play Break Agent (these run offline with a fake Claude, no key needed). They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
+There are 98 automated tests: 12 for Theme Toggle, 36 for Play Break Buddy, 30 for the AI module and 20 for Play Break Agent (these run offline with a fake Claude, no key needed). They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
 
 ```bash
 npm install
@@ -61,7 +61,7 @@ npm test
 ├── theme-toggle/          Extension 1
 ├── play-break-buddy/      Extension 2
 ├── play-break-agent/      Extension 3 (agentic)
-├── tests/                 96 automated tests
+├── tests/                 98 automated tests
 ├── bench/                 AI benchmark: task set, runner, results
 ├── media/                 Demo video, thumbnail and screenshots
 ├── tools/demo-video/      Scripts that rebuild the demo video

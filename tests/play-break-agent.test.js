@@ -160,6 +160,25 @@ suite.test("PA-17 recommendations fit the duration and energy", async () => {
 });
 
 // ---- End to end: the real extension popup with a mocked network ----
+suite.test("PA-23 no key: runLocal calls the functions directly, no network, and starts the timer", async () => {
+  const log = []; const env = fakeEnv(log);
+  const realFetch = global.fetch; global.fetch = () => { throw new Error("network must not be used"); };
+  try {
+    const r = await A.runLocal({ query: "I'm tired, give me a 10 min break and start a timer", executors: A.makeExecutors(env) });
+    assert.ok(r.ok && r.local);
+    assert.deepStrictEqual(r.steps, ["get_break_context", "recommend_break_activity", "start_break_timer"]);
+    assert.ok(/10 minutes/.test(r.answer) && /timer is running/.test(r.answer));
+  } finally { global.fetch = realFetch; }
+});
+
+suite.test("PA-24 no key: parseQuery reads minutes, energy and clamps to 2..30; no timer unless asked", async () => {
+  assert.deepStrictEqual(A.parseQuery("quick 90 min active break"), { duration_minutes: 30, energy_level: "high", wantsTimer: false });
+  assert.strictEqual(A.parseQuery("1 min please").duration_minutes, 2);
+  assert.strictEqual(A.parseQuery("a break").duration_minutes, 5);
+  const r = await A.runLocal({ query: "suggest a break", executors: A.makeExecutors(fakeEnv([])) });
+  assert.deepStrictEqual(r.steps, ["get_break_context", "recommend_break_activity"]);
+});
+
 suite.test("PA-18 in the real extension: Run Agent shows the chain, starts a real alarm and saves the break", async () => {
   const { ctx, sw, id } = await launchWithExtension(path.resolve(__dirname, "../play-break-agent"));
   try {

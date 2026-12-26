@@ -32,19 +32,21 @@ const env = {
 
 function updateWho() {
   const k = $("apiKey").value.trim();
-  $("who").textContent = PBA.wrongKey(k) ? PBA.wrongKey(k) : k ? `Using ${PBA.providerFor(k) === "claude" ? "Claude (claude-sonnet-5-5)" : "OpenAI (gpt-4o-mini)"}` : "";
+  $("who").textContent = PBA.wrongKey(k) ? PBA.wrongKey(k) : !k ? "No key: using the functions directly (free, no AI)" : k ? `Using ${PBA.providerFor(k) === "claude" ? "Claude (claude-sonnet-5-5)" : "OpenAI (gpt-4o-mini)"}` : "";
 }
 
 async function run() {
   const key = $("apiKey").value.trim(), query = $("query").value.trim();
-  if (!key) return card("error", "❌ Paste your API key first.");
   if (!query) return card("error", "❌ Type what kind of break you want.");
   $("runBtn").disabled = true;
   $("chain").innerHTML = "";
   card("call", `🧑 You: ${query}`);
   await chrome.storage.local.set({ apiKey: key });
   try {
-    const r = await PBA.runAgent({ key, query, executors: PBA.makeExecutors(env), onEvent: showEvent });
+    const executors = PBA.makeExecutors(env);
+    // No key: call the functions directly (free, offline). With a key: the model chooses the tools.
+    const r = key ? await PBA.runAgent({ key, query, executors, onEvent: showEvent })
+                  : await PBA.runLocal({ query, executors, onEvent: showEvent });
     lastLogs = r.logs;
     if (!r.ok && r.error && !r.logs.length) card("error", `❌ ${r.error}`);
   } catch (e) {

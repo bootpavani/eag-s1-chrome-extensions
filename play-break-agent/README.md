@@ -19,6 +19,9 @@ An agentic Chrome extension that runs a multi-step LLM loop with a visible reaso
 3. This repeats until the model gives a final answer, or after 10 steps at most.
 4. Every call, result and retry appears in the **Agent Reasoning Chain**. **Copy LLM Logs** copies the full log as JSON (the API key is never in it).
 
+## No key? It still works
+Leave the key box empty and **Run Agent** calls the three functions directly, with no AI, no network and no cost. It reads the minutes (2 to 30), the energy (tired → low, active → high, otherwise medium) and the word "timer" or "start" from your sentence. Paste a key to let the model choose the tools instead.
+
 ## Retries (up to 6)
 - **API failures** (network error, 429, 5xx) are retried up to 6 times, waiting 0.5 s, 1 s, 2 s, 4 s, 8 s, 8 s. Each retry shows in the chain. A wrong key (401) or bad request (400) is not retried.
 - **Wrong tool arguments** (for example `duration_minutes: 99`) are sent back to the model as an error so it can fix them. After 6 such mistakes the run stops.

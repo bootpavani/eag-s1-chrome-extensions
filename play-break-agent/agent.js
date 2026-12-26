@@ -127,6 +127,38 @@
   const providerFor = (key) => (/^sk-ant-/.test(key || "") ? "claude" : "openai");
   const wrongKey = (key) => (/^AIza/.test(key || "") ? "That looks like a Gemini key. This plugin uses Claude Sonnet: paste an Anthropic key (it starts with sk-ant-)." : "");
 
+  // ---------------- No-AI mode: call the functions directly (no key, no network, no cost) ----------------
+  // Reads the minutes, the energy and "timer" from the sentence with simple rules, then calls the same three tools in the same order.
+  function parseQuery(q) {
+    q = (q || "").toLowerCase();
+    const m = q.match(/(\d+)\s*(?:-|\s)?\s*(?:min|minute|minutes|mins)\b/);
+    const duration_minutes = Math.min(30, Math.max(2, m ? parseInt(m[1], 10) : 5));
+    const energy_level = /tired|sleepy|exhaust|drain|low energy|calm|relax|quiet|eyes/.test(q) ? "low"
+      : /energetic|high energy|active|jump|run|sport|workout|pumped/.test(q) ? "high" : "medium";
+    return { duration_minutes, energy_level, wantsTimer: /timer|alarm|remind|start/.test(q) };
+  }
+  async function runLocal({ query, executors, onEvent = () => {} }) {
+    const logs = [], steps = [];
+    const call = async (name, input) => {
+      onEvent({ type: "call", name, input }); steps.push(name);
+      const errs = validate(TOOLS.find((t) => t.name === name).parameters, input);
+      let content, is_error = false;
+      if (errs.length) { is_error = true; content = `Invalid call: ${errs.join("; ")}`; }
+      else { try { content = JSON.stringify(await executors[name](input)); } catch (e) { is_error = true; content = `Tool failed: ${e.message}`; } }
+      logs.push({ type: "tool", mode: "local", name, input, result: content, is_error });
+      onEvent({ type: "result", name, content, is_error });
+      return is_error ? null : JSON.parse(content);
+    };
+    const { duration_minutes, energy_level, wantsTimer } = parseQuery(query);
+    const ctx = await call("get_break_context", {});
+    const rec = await call("recommend_break_activity", { duration_minutes, energy_level });
+    if (!rec) return { ok: false, answer: null, steps, logs, error: "could not recommend an activity" };
+    if (wantsTimer) await call("start_break_timer", { activity: rec.activity, duration_minutes });
+    const answer = `${ctx && ctx.part_of_day === "night" ? "It's late, so go easy. " : ""}Take ${duration_minutes} minutes: ${rec.activity}.${wantsTimer ? " Your timer is running." : ""}`;
+    onEvent({ type: "final", text: answer });
+    return { ok: true, answer, steps, logs, local: true };
+  }
+
   // ---------------- The agent loop ----------------
   // events: onEvent({type:"call"|"result"|"retry"|"final"|"error", ...}) feeds the visible reasoning chain.
   // Returns { ok, answer, steps, logs } where logs is every request/response (key never included).
@@ -178,5 +210,5 @@
     return { ok: false, answer: null, steps, logs, error: "step limit" };
   }
 
-  return { wrongKey, MAX_RETRIES, MAX_STEPS, TOOLS, ACTIVITIES, validate, makeExecutors, withRetry, runAgent, providerFor, adapters };
+  return { parseQuery, runLocal, wrongKey, MAX_RETRIES, MAX_STEPS, TOOLS, ACTIVITIES, validate, makeExecutors, withRetry, runAgent, providerFor, adapters };
 });
