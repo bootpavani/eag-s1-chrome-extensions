@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Play Break Agent</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <h2>Play Break Agent</h2>
+  <label for="apiKey">API Key (OpenAI <code>sk-…</code> or Claude <code>sk-ant-…</code>)</label>
+  <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" />
+  <p class="muted" id="who"></p>
+  <label for="query">Ask for a break</label>
+  <textarea id="query" rows="2" placeholder="I've been coding for an hour and feel tired. Give me a 5 min break and start a timer."></textarea>
+  <div class="actions">
+    <button id="runBtn">Run Agent</button>
+    <button id="copyLogsBtn" class="secondary">Copy LLM Logs</button>
+  </div>
+  <h3>Agent Reasoning Chain</h3>
+  <div id="chain" class="chain">
+    <p class="muted">Tool calls, results, and the final answer will appear here.</p>
+  </div>
+  <script src="agent.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

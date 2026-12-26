@@ -144,6 +144,8 @@
     aiPort = port;
     port.onMessage.addListener((m) => {
       if (m.type === "text") stream.textContent = m.full;
+      else if (m.type === "step") head.textContent = ({ get_settings: "🔍 Buddy is checking the settings…", get_screen_time: "⏱️ Buddy is checking screen time…",
+        get_play_history: "📖 Buddy is looking at past games…", propose_idea: "💡 Buddy is writing the idea…" })[m.name] || "🤖 Buddy is working…";
       else if (m.type === "retry") head.textContent = "🤖 Checking the idea… trying once more";
       else if (m.type === "result") renderIdea(box, m.idea, little);
       else if (m.type === "error") box.textContent = fallback; // always fall back to the built-in idea

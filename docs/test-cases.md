@@ -5,7 +5,7 @@ Test cases for both extensions.
 - **Auto:** covered by the Playwright tests in `tests/`. Run `npm test`.
 - **Manual:** needs a real Chrome and a person, for example keyboard shortcuts, real YouTube, speech, notifications or restarting Chrome.
 
-**Last automated run:** 61 of 61 passed (12 Theme Toggle, 33 Play Break Buddy, 16 AI module). A check with deliberately broken code confirmed the tests do catch bugs.
+**Last automated run:** 96 of 96 passed (12 Theme Toggle, 36 Play Break Buddy, 30 AI module, 18 Play Break Agent). A check with deliberately broken code confirmed the tests do catch bugs.
 
 ---
 
@@ -117,6 +117,32 @@ Test cases for both extensions.
 | PBB-44 | Real Claude, Haiku | With a real key, a break shows streaming text and then a card | Manual |
 | PBB-45 | Real Claude, wrong key | Break shows the built-in idea, not an error | Manual |
 | PBB-46 | No internet | Break shows the built-in idea | Manual |
+
+### Agent mode and retries (automated)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AG-01 to 11 | Tool loop in `llm.js` | Tools called, results sent back as `tool_result`, rejected ideas fixed through the tool result, step limit, unknown or failing tools, streaming and cost across steps |
+| AG-12, LLM-17, 18 | Retry limit | 6 retries by default (7 calls in total); `maxRetries: 1` restores "retry once" |
+| PBB-44 to 46 | Agent mode in the real extension | Real settings, screen time and history reach the model; no key or PIN sent; invalid idea fixed; history kept across days |
+
+## Play Break Agent
+
+| ID | Scenario | Expected result | Type |
+|---|---|---|---|
+| PA-01, 02 | Full run on OpenAI and on Claude | Three tools called in order, timer started, final answer | Auto |
+| PA-03, 04 | Provider choice, no timer asked | `sk-ant-` keys use Claude; no alarm without `start_break_timer` | Auto |
+| PA-05, 06, 16 | Bad arguments, bad JSON, unknown or failing tools | Error result goes back to the model, the agent carries on | Auto |
+| PA-07 to 10 | Retries | 429/5xx/network errors retried up to 6 times with waits 0.5, 1, 2, 4, 8, 8 s; gives up after the 6th retry | Auto |
+| PA-11 | Wrong key | Not retried, readable error | Auto |
+| PA-13, 14 | Limits | Stops after 6 invalid tool calls or at the step limit | Auto |
+| PA-15 | Privacy | The API key is never in the logs | Auto |
+| PA-17 | Recommendations | Fit the duration and energy | Auto |
+| PA-18 | Real extension popup | Chain shown, real alarm and saved break | Auto |
+| PA-19 | Real OpenAI key | Same flow as PA-01 | Manual |
+| PA-20 | Real Claude key | Same flow as PA-02 | Manual |
+| PA-21 | Timer rings | Chrome notification "Break over!" after the minutes pass | Manual |
+| PA-22 | Copy LLM Logs | Clipboard holds JSON with every step, no key | Manual |
 
 ---
 

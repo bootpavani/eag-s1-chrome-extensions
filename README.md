@@ -6,6 +6,7 @@ Two Chrome extensions (Manifest V3) built as practice assignments, with automate
 |---|---|
 | [🌓 Theme Toggle](theme-toggle/) | Switch any web page between **Dark**, **Light** or **Off** |
 | [🦊 Play Break Buddy](play-break-buddy/) | Gets kids aged 5 to 12 off the screen and **playing with friends** |
+| [🤖 Play Break Agent](play-break-agent/) | An **agentic** plugin: the model calls tools, picks a break and starts a real timer |
 
 ---
 
@@ -42,11 +43,11 @@ More details: [play-break-buddy/README.md](play-break-buddy/README.md)
 
 1. Clone or download this repository.
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `theme-toggle` or `play-break-buddy` folder (the folder that contains `manifest.json`).
+3. Click **Load unpacked** and choose the `theme-toggle`, `play-break-buddy` or `play-break-agent` folder (the folder that contains `manifest.json`).
 
 ## Run the tests
 
-There are 61 automated tests: 12 for Theme Toggle, 33 for Play Break Buddy and 16 for the AI module (these run offline with a fake Claude, no key needed). They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
+There are 96 automated tests: 12 for Theme Toggle, 36 for Play Break Buddy, 30 for the AI module and 18 for Play Break Agent (these run offline with a fake Claude, no key needed). They load the real extensions in Chromium using [Playwright](https://playwright.dev). The full list of test cases, including the manual checks, is in [docs/test-cases.md](docs/test-cases.md).
 
 ```bash
 npm install
@@ -59,7 +60,8 @@ npm test
 ```
 ├── theme-toggle/          Extension 1
 ├── play-break-buddy/      Extension 2
-├── tests/                 61 automated tests
+├── play-break-agent/      Extension 3 (agentic)
+├── tests/                 96 automated tests
 ├── bench/                 AI benchmark: task set, runner, results
 ├── media/                 Demo video, thumbnail and screenshots
 ├── tools/demo-video/      Scripts that rebuild the demo video

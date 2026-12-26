@@ -6,7 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow [
 ## Play Break Buddy
 
 ### [Unreleased]
-- Planned: agentic mode (tool-use loop), real benchmark results, per-day play history.
+- Planned: real benchmark results from the live API.
+
+### [1.2.0] - 2026-12-26
+Added
+- Agent mode (optional): Claude calls read-only tools (`get_settings`, `get_screen_time`, `get_play_history`) and finishes with `propose_idea`, checked against the same schema
+- Play history across days (last 60 check-ins)
+- The break screen shows what the agent is doing ("Buddy is looking at past games…")
+
+Changed
+- Rejected AI replies are now retried up to 6 times (was once), each time showing the model its errors
 
 ### [1.1.0] - 2026-12-13
 Added
@@ -23,6 +32,14 @@ Added
 - Big-kid and little-kid modes, grown-up settings behind a PIN
 - YouTube support: watching counts as screen time, fullscreen is closed and videos are paused during a break
 - Automated tests and a test-case document
+
+## Play Break Agent
+
+### [1.0.0] - 2026-12-26
+Added
+- Agentic plugin with three tools (`get_break_context`, `recommend_break_activity`, `start_break_timer`) and a visible reasoning chain
+- Works with OpenAI or Claude keys; Copy LLM Logs; notification when the break timer ends
+- Up to 6 retries for failed API calls (with backoff) and for wrong tool arguments
 
 ## Theme Toggle
 

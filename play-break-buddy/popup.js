@@ -63,6 +63,7 @@ async function unlock() {
   $("littleBrk").value = settings.profiles.little.brk;
   const ai = settings.ai;
   $("aiOn").checked = ai.enabled;
+  $("aiAgent").checked = ai.agent;
   $("aiModel").value = ai.model;
   $("aiSetting").value = ai.setting;
   $("aiFriends").value = ai.friends;
@@ -86,6 +87,7 @@ $("settings").onsubmit = async (e) => {
     pin: newPin || settings.pin,
     ai: {
       enabled: $("aiOn").checked,
+      agent: $("aiAgent").checked,
       key: $("aiKey").value.trim() || settings.ai.key,
       model: $("aiModel").value,
       setting: $("aiSetting").value,

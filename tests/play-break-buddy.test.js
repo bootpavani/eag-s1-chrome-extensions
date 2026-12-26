@@ -73,6 +73,27 @@ const VIDEO = fs.readFileSync(path.resolve(__dirname, "../media/play-break-buddy
     setTimeout(() => resolve(msgs.concat([{ type: "timeout" }])), 8000);
   }), breakUntil);
 
+
+  // Scripted agent turns: each turn is a list of tool calls; the fake streams them like Claude does.
+  const mockAgentClaude = (turns) => sw.evaluate((turns) => {
+    self.__calls = [];
+    self.fetch = async (url, init) => {
+      self.__calls.push(JSON.parse(init.body));
+      const turn = turns[Math.min(self.__calls.length - 1, turns.length - 1)];
+      const ev = [{ type: "message_start", message: { usage: { input_tokens: 80 } } }];
+      turn.forEach((b, i) => {
+        ev.push({ type: "content_block_start", index: i, content_block: { type: "tool_use", id: "tu" + self.__calls.length + i, name: b.tool, input: {} } });
+        const j = JSON.stringify(b.input || {});
+        for (let k = 0; k < j.length; k += 12) ev.push({ type: "content_block_delta", index: i, delta: { type: "input_json_delta", partial_json: j.slice(k, k + 12) } });
+        ev.push({ type: "content_block_stop", index: i });
+      });
+      ev.push({ type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 30 } });
+      const bytes = new TextEncoder().encode(ev.map((e) => "data: " + JSON.stringify(e) + "\n\n").join(""));
+      let i = 0;
+      return { ok: true, status: 200, body: { getReader: () => ({ read: async () => { await new Promise((r) => setTimeout(r, 10)); return i < bytes.length ? { done: false, value: bytes.slice(i, (i += 40)) } : { done: true }; } }) } };
+    };
+  }, turns);
+
   const suite = createSuite("Play Break Buddy");
   suite.beforeEach(async () => {
     await sw.evaluate(async () => { await chrome.alarms.clear("breakEnd"); await chrome.storage.local.clear(); });
@@ -318,12 +339,12 @@ const VIDEO = fs.readFileSync(path.resolve(__dirname, "../media/play-break-buddy
     assert.strictEqual(msgs[msgs.length - 1].idea.minutes, 10);
   });
 
-  suite.test("PBB-37 if the retry is invalid too, the child gets an error (so the built-in idea is shown)", async () => {
+  suite.test("PBB-37 if all 6 retries are invalid too, the child gets an error (so the built-in idea is shown)", async () => {
     await enableAI();
     await mockClaude(["not json at all"]);
     const msgs = await askAI(Date.now() + 1e6);
     assert.strictEqual(msgs[msgs.length - 1].type, "error");
-    assert.strictEqual((await calls()).length, 2, "exactly one retry");
+    assert.strictEqual((await calls()).length, 7, "1 try + 6 retries");
   });
 
   suite.test("PBB-38 several tabs share one API call per break", async () => {
@@ -390,6 +411,44 @@ const VIDEO = fs.readFileSync(path.resolve(__dirname, "../media/play-break-buddy
     await popup.click(".save");
     await sleep(300);
     assert.strictEqual((await getSettings()).ai.key, "sk-ant-test");
+  });
+
+  suite.test("PBB-44 agent mode: Claude calls the tools, gets real data back, and finishes with a checked idea", async () => {
+    await enableAI();
+    await patchSettings({ ai: { agent: true, enabled: true, key: "sk-test-SECRET", model: "claude-haiku-5-5", setting: "any", friends: 2, equipment: "socks" } });
+    await patchState({ usedSec: 25 * 60, stars: 7, history: [{ day: await dayOffset(-1), activity: "Cricket", friend: true }] });
+    await mockAgentClaude([[{ tool: "get_settings" }, { tool: "get_screen_time" }, { tool: "get_play_history", input: { days: 7 } }], [{ tool: "propose_idea", input: GOOD_IDEA }]]);
+    const msgs = await askAI(Date.now() + 6e6);
+    const steps = msgs.filter((m) => m.type === "step").map((m) => m.name);
+    assert.deepStrictEqual(steps, ["get_settings", "get_screen_time", "get_play_history", "propose_idea"]);
+    const last = msgs[msgs.length - 1];
+    assert.strictEqual(last.type, "result");
+    assert.strictEqual(last.idea.title, "Sock Ball Toss");
+    const c = await calls();
+    assert.strictEqual(c.length, 2);
+    const results = c[1].messages[c[1].messages.length - 1].content;
+    assert.match(results[0].content, /12-year-old/);
+    assert.match(results[1].content, /"minutes_used_this_session":25/);
+    assert.match(results[2].content, /Cricket/);
+    assert.match(results[2].content, /"stars":7/);
+    assert.ok(!JSON.stringify(c).includes("SECRET"), "the API key and PIN are never sent to the model as data");
+  });
+
+  suite.test("PBB-45 agent mode: an invalid idea is fixed through the tool result, up to 6 times", async () => {
+    await patchSettings({ ai: { agent: true, enabled: true, key: "sk-test", model: "claude-haiku-5-5", setting: "any", friends: 2, equipment: "socks" } });
+    await mockAgentClaude([[{ tool: "propose_idea", input: { ...GOOD_IDEA, setting: "garage" } }], [{ tool: "propose_idea", input: GOOD_IDEA }]]);
+    const msgs = await askAI(Date.now() + 7e6);
+    assert.ok(msgs.some((m) => m.type === "retry"));
+    assert.strictEqual(msgs[msgs.length - 1].type, "result");
+    assert.strictEqual(msgs[msgs.length - 1].retried, true);
+  });
+
+  suite.test("PBB-46 play history keeps check-ins across days", async () => {
+    await patchState({ needsCheckin: true, history: [{ day: "2026-01-01", activity: "Tag / race", friend: false }] });
+    await send({ type: "checkin", activity: "Cycling", friend: true });
+    const h = (await getState()).history;
+    assert.strictEqual(h.length, 2);
+    assert.strictEqual(h[1].activity, "Cycling");
   });
 
   const failed = await suite.run();

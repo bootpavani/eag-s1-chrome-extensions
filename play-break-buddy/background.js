@@ -83,6 +83,7 @@ async function checkin(activity, friend) {
   state.stars += earned;
   state.needsCheckin = false;
   state.todayBreaks.push({ t: Date.now(), activity, friend: !!friend });
+  state.history = [...(state.history || []), { day: pbbDay(), activity, friend: !!friend }].slice(-60);
 
   const today = pbbDay();
   if (state.lastPlayDay !== today) {
@@ -162,8 +163,9 @@ async function startAiJob(port, breakUntil) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 30000);
   try {
-    const r = await PBB_LLM.generateIdea({
+    const r = await (ai.agent ? PBB_LLM.runAgent : PBB_LLM.generateIdea)({
       key: ai.key, model: ai.model, ctx, signal: ac.signal,
+      executors: aiExecutors(), onStep: (s) => all({ type: "step", name: s.name }),
       extraCheck: (i) => (i.minutes > p.brk ? [`$.minutes: must be at most ${p.brk} for this break`] : []),
       onText: (_piece, full, attempt) => { job.text = full; all({ type: "text", full, attempt }); },
       onRetry: (errors) => all({ type: "retry", errors })
@@ -174,4 +176,25 @@ async function startAiJob(port, breakUntil) {
     job.error = e.name === "AbortError" ? "The AI took too long" : e.message;
     all({ type: "error", message: job.error });
   } finally { clearTimeout(timer); }
+}
+
+// Read-only tools the agent may call. None of them returns the API key or the PIN.
+function aiExecutors() {
+  return {
+    async get_settings() {
+      const { settings: s } = await pbbGet(); const p = s.profiles[s.profile];
+      return { age_group: s.profile === "little" ? "5-year-old" : "12-year-old", screen_limit_minutes: p.limit, break_minutes: p.brk,
+        friends_around: s.ai.friends, place: s.ai.setting, equipment: s.ai.equipment || "none" };
+    },
+    async get_screen_time() {
+      const { state } = await pbbGet();
+      return { minutes_used_this_session: Math.floor(state.usedSec / 60), breaks_today: (state.todayBreaks || []).length };
+    },
+    async get_play_history({ days } = {}) {
+      const { state } = await pbbGet(); const n = Math.min(30, Math.max(1, days || 7));
+      const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - n);
+      const recent = (state.history || []).filter((h) => h.day >= pbbDay(cutoff));
+      return { recent, stars: state.stars, streak_days: pbbStreak(state) };
+    }
+  };
 }

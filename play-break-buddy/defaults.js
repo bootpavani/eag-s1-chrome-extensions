@@ -3,7 +3,7 @@ const PBB_DEFAULTS = {
   settings: {
     profile: "big", // "big" = 12-year-old, "little" = 5-year-old
     pin: "1234",
-    ai: { enabled: false, key: "", model: "claude-haiku-5-5", setting: "any", friends: 2, equipment: "a ball, a skipping rope, chalk" },
+    ai: { enabled: false, agent: false, key: "", model: "claude-haiku-5-5", setting: "any", friends: 2, equipment: "a ball, a skipping rope, chalk" },
     profiles: {
       big: { limit: 30, brk: 15 },    // minutes of screen time, then minutes of play
       little: { limit: 15, brk: 10 }
@@ -17,7 +17,8 @@ const PBB_DEFAULTS = {
     streak: 0,
     lastPlayDay: "",
     today: "",
-    todayBreaks: []      // [{ t, activity, friend }]
+    todayBreaks: [],     // [{ t, activity, friend }]
+    history: []          // last 60 check-ins across days: [{ day, activity, friend }]
   }
 };
 

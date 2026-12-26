@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Play Break Buddy",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A friendly buddy that reminds kids to stop, go outside and play with friends. Optional AI play ideas from Claude.",
   "permissions": [
     "storage",

@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Play Break Agentic Plugin",
+  "version": "1.0.0",
+  "description": "An agentic Chrome extension that checks your work context, picks a tailored break activity, and starts a real break timer.",
+  "permissions": [
+    "activeTab",
+    "alarms",
+    "notifications",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Play Break Agent",
+    "default_icon": {
+      "128": "icon.png"
+    }
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}
