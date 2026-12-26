@@ -35,6 +35,10 @@ Added
 
 ## Play Break Agent
 
+### [1.0.1] - 2026-12-26
+Changed
+- Claude model is now Sonnet (`claude-sonnet-5-5`); a Gemini key (starts with AIza) is rejected with a clear message
+
 ### [1.0.0] - 2026-12-26
 Added
 - Agentic plugin with three tools (`get_break_context`, `recommend_break_activity`, `start_break_timer`) and a visible reasoning chain

@@ -32,7 +32,7 @@ const env = {
 
 function updateWho() {
   const k = $("apiKey").value.trim();
-  $("who").textContent = k ? `Using ${PBA.providerFor(k) === "claude" ? "Claude (claude-haiku-5-5)" : "OpenAI (gpt-4o-mini)"}` : "";
+  $("who").textContent = PBA.wrongKey(k) ? PBA.wrongKey(k) : k ? `Using ${PBA.providerFor(k) === "claude" ? "Claude (claude-sonnet-5-5)" : "OpenAI (gpt-4o-mini)"}` : "";
 }
 
 async function run() {
@@ -46,6 +46,7 @@ async function run() {
   try {
     const r = await PBA.runAgent({ key, query, executors: PBA.makeExecutors(env), onEvent: showEvent });
     lastLogs = r.logs;
+    if (!r.ok && r.error && !r.logs.length) card("error", `❌ ${r.error}`);
   } catch (e) {
     card("error", `❌ ${e.message}`);
   }

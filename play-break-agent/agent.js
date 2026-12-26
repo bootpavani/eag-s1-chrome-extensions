@@ -111,7 +111,7 @@
       push: (messages, assistant, results) => { messages.push(assistant); messages.push(...results); }
     },
     claude: {
-      url: "https://api.anthropic.com/v1/messages", defaultModel: "claude-haiku-5-5",
+      url: "https://api.anthropic.com/v1/messages", defaultModel: "claude-sonnet-5-5",
       init: (q) => [{ role: "user", content: q }],
       request: (model, messages) => ({ model, max_tokens: 700, system: SYSTEM, messages, tools: TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })) }),
       headers: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }),
@@ -125,11 +125,14 @@
     }
   };
   const providerFor = (key) => (/^sk-ant-/.test(key || "") ? "claude" : "openai");
+  const wrongKey = (key) => (/^AIza/.test(key || "") ? "That looks like a Gemini key. This plugin uses Claude Sonnet: paste an Anthropic key (it starts with sk-ant-)." : "");
 
   // ---------------- The agent loop ----------------
   // events: onEvent({type:"call"|"result"|"retry"|"final"|"error", ...}) feeds the visible reasoning chain.
   // Returns { ok, answer, steps, logs } where logs is every request/response (key never included).
   async function runAgent({ key, query, model, executors, fetchImpl, onEvent = () => {}, sleep, baseMs, retries = MAX_RETRIES, maxSteps = MAX_STEPS }) {
+    const bad = wrongKey(key);
+    if (bad) return { ok: false, error: bad, answer: "", steps: 0, logs: [] };
     const provider = providerFor(key), ad = adapters[provider];
     model = model || ad.defaultModel;
     const doFetch = fetchImpl || ((...a) => fetch(...a));
@@ -175,5 +178,5 @@
     return { ok: false, answer: null, steps, logs, error: "step limit" };
   }
 
-  return { MAX_RETRIES, MAX_STEPS, TOOLS, ACTIVITIES, validate, makeExecutors, withRetry, runAgent, providerFor, adapters };
+  return { wrongKey, MAX_RETRIES, MAX_STEPS, TOOLS, ACTIVITIES, validate, makeExecutors, withRetry, runAgent, providerFor, adapters };
 });

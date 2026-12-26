@@ -64,7 +64,7 @@ suite.test("PA-02 Claude: same loop with tool_use / tool_result blocks", async (
   assert.ok(r.ok);
   assert.strictEqual(calls[0].url, "https://api.anthropic.com/v1/messages");
   assert.strictEqual(calls[0].headers["x-api-key"], "sk-ant-SECRET123");
-  assert.strictEqual(calls[0].body.model, "claude-haiku-5-5");
+  assert.strictEqual(calls[0].body.model, "claude-sonnet-5-5");
   assert.ok(calls[0].body.tools[1].input_schema.properties.energy_level);
   const last = calls[1].body.messages.at(-1);
   assert.strictEqual(last.content[0].type, "tool_result");
